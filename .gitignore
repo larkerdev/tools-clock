@@ -1,0 +1,31 @@
+# 系统与编辑器
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.idea/
+.vscode/
+*.code-workspace
+
+# 依赖与构建产物（本项目零依赖，仅作约定）
+node_modules/
+dist/
+build/
+*.log
+
+# 本地临时文件与截图
+.tmp/
+.tmp-tool-results/
+*.tmp
+_z_*.png
+_k_*.png
+_n_*.png
+_spk_*.png
+*.local.html
+
+# 环境与密钥
+.env
+.env.*
+*.pem
