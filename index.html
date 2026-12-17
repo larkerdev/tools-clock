@@ -720,6 +720,15 @@
       </div>
       <div class="set-row">
         <div class="set-label">
+          <span class="t1">全屏显示</span>
+          <span class="t2" id="fsHint">隐藏浏览器地址栏，整屏只看时间</span>
+        </div>
+        <button class="switch" id="fsSwitch" type="button" role="switch" aria-checked="true" aria-label="全屏显示">
+          <span class="knob"></span>
+        </button>
+      </div>
+      <div class="set-row">
+        <div class="set-label">
           <span class="t1">时间格式</span>
           <span class="t2">仅影响数字时间</span>
         </div>
@@ -984,6 +993,7 @@ var TERM_DATA = ["6D4C6E5D6E6F7G8G8G9H8G7F","6E4C6E5E6F6F8G8H8H9H8G8F","6E5C6E6E
   var CHIME_KEY = "clock.chime", CHIME_START = "clock.chime.start", CHIME_END = "clock.chime.end";
   var themeMode = "auto", showWeather = true, hour12 = false, tickOn = true;
   var chimeOn = false, chimeStart = 8, chimeEnd = 22, rotLand = false, hideDelay = 5;
+  var FS_KEY = "clock.fs", fsOn = true, fsAutoSkip = false;
   var styleMode = "classic", homeStyle = "";
   var STYLES = ["classic", "digital", "card", "ring", "minimal"];
   var STYLE_NAMES = { classic: "经典 · 表盘", digital: "数字 · 大钟", card: "翻页 · 卡片", ring: "圆环 · 进度", minimal: "极简 · 纯时间" };
@@ -999,6 +1009,7 @@ var TERM_DATA = ["6D4C6E5D6E6F7G8G8G9H8G7F","6E4C6E5E6F6F8G8H8H9H8G8F","6E5C6E6E
     if (STYLES.indexOf(st0) >= 0) styleMode = st0;
     var hm0 = localStorage.getItem("clock.home");
     if (STYLES.indexOf(hm0) >= 0) { styleMode = hm0; homeStyle = hm0; }
+    if (localStorage.getItem(FS_KEY) === "0") fsOn = false;
     var hd = parseInt(localStorage.getItem("clock.hide"), 10);
     if (!isNaN(hd) && hd >= 0) hideDelay = hd;
     var cs0 = parseInt(localStorage.getItem(CHIME_START), 10);
@@ -1044,6 +1055,42 @@ var TERM_DATA = ["6D4C6E5D6E6F7G8G8G9H8G7F","6E4C6E5E6F6F8G8H8H9H8G8F","6E5C6E6E
   window.addEventListener("resize", applyRotation);
   window.addEventListener("orientationchange", function () { setTimeout(applyRotation, 120); });
 
+  /* ---------------- 全屏显示（隐藏浏览器地址栏） ---------------- */
+  function fsSupported() {
+    var el = document.documentElement;
+    return !!(el.requestFullscreen || el.webkitRequestFullscreen);
+  }
+  function isFullscreen() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function enterFullscreen() {
+    if (!fsOn || !fsSupported() || isFullscreen()) return;
+    var el = document.documentElement;
+    try {
+      var p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: "hide" }) : el.webkitRequestFullscreen();
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  }
+  function exitFullscreen() {
+    if (!isFullscreen()) return;
+    try {
+      var p = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  }
+  function applyFullscreen() {
+    if (fsOn) { if (!fsAutoSkip) enterFullscreen(); }
+    else exitFullscreen();
+    renderSettings();
+  }
+  function onFsChange() {
+    /* 用户自己按 Esc 或系统手势退出后不再自动抢回，除非重新打开开关 */
+    if (!isFullscreen() && fsOn) fsAutoSkip = true;
+    renderSettings();
+  }
+  document.addEventListener("fullscreenchange", onFsChange);
+  document.addEventListener("webkitfullscreenchange", onFsChange);
+
   function applyWeatherVisibility() {
     document.documentElement.classList.toggle("no-wx", !showWeather);
     var card = document.querySelector(".weather");
@@ -1067,6 +1114,14 @@ var TERM_DATA = ["6D4C6E5D6E6F7G8G8G9H8G7F","6E4C6E5E6F6F8G8H8H9H8G8F","6E5C6E6E
     if (hh2) hh2.textContent = homeStyle ? ("打开时显示：" + STYLE_NAMES[homeStyle]) : "未设置，打开时沿用上次款式";
     var hs = $("hideSel");
     if (hs) hs.value = String(hideDelay);
+    var fsw = $("fsSwitch"), fsh = $("fsHint");
+    if (fsw) fsw.setAttribute("aria-checked", fsOn ? "true" : "false");
+    if (fsh) {
+      fsh.textContent = !fsSupported() ? "当前浏览器不支持，可用浏览器菜单的全屏"
+        : (!fsOn ? "关闭时保留浏览器地址栏"
+          : (isFullscreen() ? "已全屏，按 Esc 可退出"
+            : (fsAutoSkip ? "已退出全屏，重开此开关即可恢复" : "轻触屏幕后自动进入全屏")));
+    }
     var rq = $("rotQuick");
     if (rq) {
       rq.classList.toggle("on", rotLand);
@@ -1224,6 +1279,13 @@ var TERM_DATA = ["6D4C6E5D6E6F7G8G8G9H8G7F","6E4C6E5E6F6F8G8H8H9H8G8F","6E5C6E6E
     save(SHOW_KEY, showWeather ? "1" : "0");
     applyWeatherVisibility(); renderSettings();
     if (showWeather) loadWeather();
+  });
+  $("fsSwitch").addEventListener("click", function () {
+    fsOn = !fsOn;
+    fsAutoSkip = false;
+    save(FS_KEY, fsOn ? "1" : "0");
+    applyFullscreen();
+    if (fsOn && !fsSupported()) toast("当前浏览器不支持页面全屏");
   });
   $("hideSel").addEventListener("change", function () {
     hideDelay = parseInt($("hideSel").value, 10) || 0;
@@ -1476,8 +1538,15 @@ var TERM_DATA = ["6D4C6E5D6E6F7G8G8G9H8G7F","6E4C6E5E6F6F8G8H8H9H8G8F","6E5C6E6E
   function stopTick() { if (tickTimer) { clearTimeout(tickTimer); tickTimer = null; } }
 
   function unlockAudio() {
+    enterFullscreen();
     ensureAudio();
     if (tickOn) startTick();
+
+  /* 刷新后若已在全屏则保持；否则等第一次触摸再进入 */
+  document.addEventListener("pointerdown", function () {
+    if (fsOn && !fsAutoSkip) enterFullscreen();
+  }, true);
+  if (fsOn) setTimeout(function () { if (fsOn && !fsAutoSkip) enterFullscreen(); }, 300);
     renderSettings();
   }
   ["pointerdown", "touchstart", "keydown"].forEach(function (ev) {
