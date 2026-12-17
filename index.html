@@ -235,7 +235,6 @@
   html.rot-land .w-temp{font-size:clamp(28px,6vmin,38px)}
   html.rot-land .w-sub{font-size:10.5px; line-height:1.6}
   html.rot-land .w-days{padding-top:7px}
-  html.rot-land .topbar{display:none}
   html.rot-land .rot-btn{width:36px; height:36px; right:22px; bottom:18px; opacity:.9}
   html.rot-land .speak-btn{left:22px; right:auto}
   html.rot-land .rot-btn svg{width:16px; height:16px}
@@ -554,6 +553,9 @@
   html.rot-land[data-style="classic"] .info{grid-column:2; grid-row:2; justify-self:start; max-width:100%}
   html.rot-land[data-style="classic"] .digital .hm{font-size:clamp(40px,17vmin,96px)}
   html.rot-land[data-style="classic"] .digital .ss{font-size:clamp(14px,4.4vmin,26px)}
+  /* 四角（城市/设置、播报、旋转）统一显隐；放在最后以覆盖横屏下的透明度设置 */
+  html.ui-hidden .topbar{opacity:0; transform:translateY(-10px); pointer-events:none}
+  html.ui-hidden .speak-btn,html.ui-hidden .rot-btn{opacity:0; pointer-events:none; transform:translateY(10px) scale(.9)}
 </style>
 </head>
 <body>
@@ -1344,15 +1346,18 @@ var TERM_DATA = ["6D4C6E5D6E6F7G8G8G9H8G7F","6E4C6E5E6F6F8G8H8H9H8G8F","6E5C6E6E
   var topbar = document.querySelector(".topbar");
   var hideTimer = null;
 
+  var root = document.documentElement;
   function armHide() {
     if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
-    if (!hideDelay) { topbar.classList.remove("hidden"); return; }
+    if (!hideDelay) { root.classList.remove("ui-hidden"); topbar.classList.remove("hidden"); return; }
     hideTimer = setTimeout(function () {
       if (document.querySelector(".sheet.open")) { armHide(); return; }
+      root.classList.add("ui-hidden");
       topbar.classList.add("hidden");
     }, hideDelay * 1000);
   }
   function showTopbar() {
+    root.classList.remove("ui-hidden");
     topbar.classList.remove("hidden");
     armHide();
   }
